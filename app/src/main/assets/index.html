@@ -1,1 +1,104 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>إنجليزيتي الصغيرة</title>
+<style>
+*{box-sizing:border-box}
+body{margin:0;padding:16px;background:#DFF3FF;color:#17324D;font-family:sans-serif;text-align:center}
+header{display:flex;justify-content:space-between;align-items:center;max-width:560px;margin:auto}
+h1{font-size:1.4rem}
+button,.call{font:inherit;color:inherit;border:3px solid #17324D;border-bottom-width:8px;border-radius:18px;background:#fff;cursor:pointer}
+button:active{transform:translateY(4px);border-bottom-width:4px}
+#back,#mode{padding:8px 16px;font-weight:bold}
+main{display:grid;grid-template-columns:repeat(auto-fill,minmax(130px,1fr));gap:12px;max-width:560px;margin:16px auto}
+.card{padding:14px 4px;min-height:130px}
+.card b{display:block;font-size:3.2rem;line-height:1.2}
+.card span{display:block;font-size:1.2rem;font-weight:bold;direction:ltr}
+.wide{grid-column:1/-1}
+.ok{background:#8CE0A8}.no{background:#FFB3B5}
+.call{display:inline-block;margin:8px;padding:10px 18px;text-decoration:none}
+</style>
+</head>
+<body>
+<header><button id="back" onclick="goBack()">رجوع</button><h1 id="title"></h1><div>⭐ <span id="stars">0</span></div></header>
+<button id="mode" onclick="toggle()"></button>
+<main id="grid"></main>
+<footer>لطلب البرامج<br><a class="call" dir="ltr" href="tel:+967777136134">📞 967777136134</a></footer>
+<script>
+// لإضافة كلمة: أضف سطراً بالشكل  الرمز|الكلمة|العربي
+const DATA = {
+ "الحروف|🔤|#FFC53D": "A|Apple|تفاحة,B|Ball|كرة,C|Cat|قطة,D|Dog|كلب,E|Egg|بيضة,F|Fish|سمكة,G|Grapes|عنب,H|Hat|قبعة,I|Ice cream|مثلجات,J|Juice|عصير,K|Key|مفتاح,L|Lion|أسد,M|Moon|قمر,N|Nose|أنف,O|Orange|برتقالة,P|Pen|قلم,Q|Queen|ملكة,R|Rabbit|أرنب,S|Sun|شمس,T|Tree|شجرة,U|Umbrella|مظلة,V|Van|شاحنة صغيرة,W|Watch|ساعة,X|Xylophone|إكسيليفون,Y|Yo-yo|يويو,Z|Zebra|حمار وحشي",
+ "الأرقام|🔢|#8CE0A8": "1|One|واحد,2|Two|اثنان,3|Three|ثلاثة,4|Four|أربعة,5|Five|خمسة,6|Six|ستة,7|Seven|سبعة,8|Eight|ثمانية,9|Nine|تسعة,10|Ten|عشرة,11|Eleven|أحد عشر,12|Twelve|اثنا عشر,13|Thirteen|ثلاثة عشر,14|Fourteen|أربعة عشر,15|Fifteen|خمسة عشر,16|Sixteen|ستة عشر,17|Seventeen|سبعة عشر,18|Eighteen|ثمانية عشر,19|Nineteen|تسعة عشر,20|Twenty|عشرون,30|Thirty|ثلاثون,40|Forty|أربعون,50|Fifty|خمسون,60|Sixty|ستون,70|Seventy|سبعون,80|Eighty|ثمانون,90|Ninety|تسعون,100|One hundred|مئة",
+ "الألوان|🎨|#FFB3B5": "🔴|Red|أحمر,🔵|Blue|أزرق,🟢|Green|أخضر,🟡|Yellow|أصفر,🟠|Orange|برتقالي,🟣|Purple|بنفسجي,⚫|Black|أسود,⚪|White|أبيض,🟤|Brown|بني",
+ "الحيوانات|🦁|#FFD8A8": "🐱|Cat|قطة,🐶|Dog|كلب,🦁|Lion|أسد,🐘|Elephant|فيل,🐒|Monkey|قرد,🐄|Cow|بقرة,🐑|Sheep|خروف,🐫|Camel|جمل,🐦|Bird|طائر,🐟|Fish|سمكة",
+ "الفواكه|🍓|#D9C2FF": "🍎|Apple|تفاحة,🍌|Banana|موز,🍊|Orange|برتقالة,🍇|Grapes|عنب,🍓|Strawberry|فراولة,🍉|Watermelon|بطيخ,🥭|Mango|مانجو,🍋|Lemon|ليمون",
+ "العائلة والجسم|👪|#A9D8FF": "👨|Father|أب,👩|Mother|أم,👦|Brother|أخ,👧|Sister|أخت,👶|Baby|رضيع,👁️|Eye|عين,👂|Ear|أذن,👃|Nose|أنف,👄|Mouth|فم,✋|Hand|يد",
+ "الخضروات|🥕|#8CE0A8": "🥕|Carrot|جزر,🍅|Tomato|طماطم,🥔|Potato|بطاطس,🥒|Cucumber|خيار,🌽|Corn|ذرة,🍆|Eggplant|باذنجان,🥦|Broccoli|بروكلي,🌶️|Pepper|فلفل",
+ "الطعام والشراب|🍞|#FFD8A8": "🍞|Bread|خبز,🥛|Milk|حليب,💧|Water|ماء,🍚|Rice|أرز,🍗|Chicken|دجاج,🧀|Cheese|جبن,🍯|Honey|عسل,🍵|Tea|شاي,🍰|Cake|كعكة,🍲|Soup|حساء",
+ "المدرسة|🏫|#A9D8FF": "🏫|School|مدرسة,📕|Book|كتاب,✏️|Pencil|قلم رصاص,🖊️|Pen|قلم,📏|Ruler|مسطرة,✂️|Scissors|مقص,🎒|Bag|حقيبة,🖍️|Crayon|قلم تلوين,👩‍🏫|Teacher|معلمة",
+ "البيت|🏠|#FFC53D": "🏠|House|منزل,🚪|Door|باب,🪟|Window|نافذة,🛏️|Bed|سرير,🪑|Chair|كرسي,📺|Television|تلفاز,🔑|Key|مفتاح,🕰️|Clock|ساعة,🛁|Bathtub|حوض استحمام",
+ "الملابس|👕|#D9C2FF": "👕|Shirt|قميص,👖|Trousers|بنطال,👗|Dress|فستان,👟|Shoes|حذاء,🧦|Socks|جوارب,🧢|Cap|قبعة,🧥|Coat|معطف,👓|Glasses|نظارة",
+ "المواصلات|🚗|#FFB3B5": "🚗|Car|سيارة,🚌|Bus|حافلة,✈️|Plane|طائرة,🚂|Train|قطار,🚢|Ship|سفينة,🚲|Bicycle|دراجة,🚑|Ambulance|إسعاف,🚒|Fire engine|إطفاء,🚀|Rocket|صاروخ",
+ "المهن|👨‍⚕️|#8CE0A8": "👨‍⚕️|Doctor|طبيب,👩‍🏫|Teacher|معلمة,👮|Police officer|شرطي,👨‍🚒|Firefighter|إطفائي,👨‍🌾|Farmer|مزارع,👨‍🍳|Cook|طباخ,👨‍✈️|Pilot|طيار,👷|Builder|عامل بناء",
+ "الطبيعة والطقس|🌤️|#A9D8FF": "☀️|Sunny|مشمس,🌧️|Rain|مطر,☁️|Cloud|سحابة,❄️|Snow|ثلج,💨|Wind|رياح,⭐|Star|نجمة,🌙|Moon|قمر,🌳|Tree|شجرة,🌸|Flower|زهرة,🌊|Sea|بحر,⛰️|Mountain|جبل",
+ "الأشكال|🔷|#FFD8A8": "⚪|Circle|دائرة,🟥|Square|مربع,🔺|Triangle|مثلث,⭐|Star|نجمة,❤️|Heart|قلب,🔷|Diamond|معيّن",
+ "المشاعر|😊|#FFC53D": "😊|Happy|سعيد,😢|Sad|حزين,😠|Angry|غاضب,😨|Scared|خائف,😴|Sleepy|نعسان,😮|Surprised|متفاجئ,🤒|Sick|مريض",
+ "الأفعال|🏃|#D9C2FF": "🏃|Run|يجري,🚶|Walk|يمشي,🍽️|Eat|يأكل,🥤|Drink|يشرب,😴|Sleep|ينام,📖|Read|يقرأ,✍️|Write|يكتب,🏊|Swim|يسبح,🧼|Wash|يغسل,👂|Listen|يستمع",
+ "الأضداد|↔️|#FFB3B5": "🐘|Big|كبير,🐜|Small|صغير,🔥|Hot|حار,🧊|Cold|بارد,⬆️|Up|فوق,⬇️|Down|تحت,🔓|Open|مفتوح,🔒|Closed|مغلق,🐇|Fast|سريع,🐢|Slow|بطيء",
+ "أيام الأسبوع|📅|#8CE0A8": "1|Sunday|الأحد,2|Monday|الإثنين,3|Tuesday|الثلاثاء,4|Wednesday|الأربعاء,5|Thursday|الخميس,6|Friday|الجمعة,7|Saturday|السبت",
+ "الأشهر|🗓️|#A9D8FF": "1|January|يناير,2|February|فبراير,3|March|مارس,4|April|أبريل,5|May|مايو,6|June|يونيو,7|July|يوليو,8|August|أغسطس,9|September|سبتمبر,10|October|أكتوبر,11|November|نوفمبر,12|December|ديسمبر",
+ "عبارات يومية|💬|#FFD8A8": "👋|Hello|مرحباً,🌅|Good morning|صباح الخير,🌙|Good night|تصبح على خير,🙏|Thank you|شكراً,🤲|Please|من فضلك,🙇|Sorry|آسف,🚪|Goodbye|مع السلامة,❓|What is your name?|ما اسمك؟,🙋|My name is Ali|اسمي علي,🎂|How old are you?|كم عمرك؟,🙂|How are you?|كيف حالك؟,👍|I am fine|أنا بخير,🆘|Help me|ساعدني,🚰|I want water|أريد ماءً"
+};
+const $ = id => document.getElementById(id);
+let cat = null, quiz = false, timer, stars = +localStorage.getItem('stars') || 0;
 
+function speak(t){
+  if (window.Android) Android.speak(t);
+  else if (window.speechSynthesis){ speechSynthesis.cancel(); const u = new SpeechSynthesisUtterance(t); u.lang='en-US'; u.rate=.8; speechSynthesis.speak(u); }
+}
+function card(icon, en, ar, click, color){
+  const b = document.createElement('button');
+  b.className = 'card';
+  b.innerHTML = `<b>${icon}</b><span>${en}</span>${ar}`;
+  if (color) b.style.background = color;
+  b.onclick = () => click(b);
+  $('grid').appendChild(b);
+  return b;
+}
+function render(){
+  clearTimeout(timer);
+  $('grid').innerHTML = '';
+  $('stars').textContent = stars;
+  $('back').style.visibility = $('mode').style.visibility = cat ? 'visible' : 'hidden';
+  $('title').textContent = cat ? cat.split('|')[0] : 'إنجليزيتي الصغيرة';
+  $('mode').textContent = quiz ? '📖 تعلّم' : '🎯 اختبرني';
+  if (!cat) return Object.keys(DATA).forEach(k => {
+    const [name, icon, color] = k.split('|');
+    card(icon, '', name, () => { cat = k; render(); }, color);
+  });
+  const items = DATA[cat].split(',').map(s => s.split('|'));
+  const letters = cat.startsWith('الحروف');
+  if (!quiz) return items.forEach(([i,en,ar]) =>
+    card(i, en, ar, () => speak(letters ? `${i}. ${i} is for ${en}` : en)));
+  const picks = [...items].sort(() => Math.random() - .5).slice(0, 4);
+  const answer = picks[Math.floor(Math.random() * picks.length)];
+  const ask = card('🔊', 'Listen', 'اسمع ثم اختر', () => speak(answer[1]));
+  ask.classList.add('wide');
+  let done = false;
+  picks.forEach(p => card(p[0], '', /الأضداد|الأفعال|أيام|الأشهر|عبارات/.test(cat) ? p[2] : '', b => {
+    if (done) return;
+    if (p !== answer){ b.classList.add('no'); speak('Try again. ' + answer[1]); return; }
+    done = true; b.classList.add('ok'); speak('Great! ' + answer[1]);
+    localStorage.setItem('stars', ++stars); $('stars').textContent = stars;
+    timer = setTimeout(render, 1600);
+  }));
+  timer = setTimeout(() => speak(answer[1]), 300);
+}
+function toggle(){ quiz = !quiz; render(); }
+function goBack(){ if (!cat) return false; cat = null; quiz = false; render(); return true; }
+render();
+</script>
+</body>
+</html>
